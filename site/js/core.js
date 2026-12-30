@@ -72,7 +72,7 @@ const FULL = HEAD + `out vec2 vP; void main(){ vec2 p = vec2(float((gl_VertexID 
 function Core(canvas, opt) {
   opt = opt || {};
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.dev });
-  if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
+  const wide = gl && gl.getExtension('EXT_color_buffer_float'); if (!gl || !(wide || gl.getExtension('EXT_color_buffer_half_float'))) return null; // some phones know only the second one
   const par = gl.getExtension('KHR_parallel_shader_compile'), aniso = gl.getExtension('EXT_texture_filter_anisotropic'); gl.getExtension('OES_texture_float_linear');
   const E = { gl, w: 0, h: 0, sw: 0, sh: 0, scale: 0.7, sets: [], frameNo: 0, dev: !!opt.dev }, T2 = gl.TEXTURE_2D;
 
@@ -132,7 +132,7 @@ void main(){ vec3 p = vec3(vP, uZ); float n = gn(p * 3.0, 3, 1.0) * 0.55 + gn(p 
   /* ---- steps that work on the whole picture ---- */
   /* each frame looks a little beside the last one; put together they are smooth, and nothing flickers */
   E.program('calm', FULL, HEAD + FRAME + `in vec2 vP; out vec4 o; uniform sampler2D uTex, uAdd, uDepth; uniform float uKeep;
-vec3 sq(vec3 c){ return c / (1.0 + max(c.r, max(c.g, c.b))); } vec3 un(vec3 c){ return c / max(1e-3, 1.0 - max(c.r, max(c.g, c.b))); }
+vec3 sq(vec3 c){ c = clamp(c, vec3(0), vec3(6e4)); return c / (1.0 + max(c.r, max(c.g, c.b))); } vec3 un(vec3 c){ return c / max(1e-3, 1.0 - max(c.r, max(c.g, c.b))); }
 void main(){
   ivec2 hi = ivec2(uRes.xy) - 1; vec2 at = (vP - uProj.zw * 0.5) * uRes.xy; ivec2 i = clamp(ivec2(floor(at)), ivec2(0), hi); vec2 off = at - vec2(i) - 0.5; vec3 m = sq(texelFetch(uTex, i, 0).rgb), lo = m, up = m, a = m, a2 = m * m; float z = texelFetch(uDepth, i, 0).r;
   const ivec2 K[8] = ivec2[8](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1), ivec2(-1, -1), ivec2(1, -1), ivec2(-1, 1), ivec2(1, 1)); vec3 cr = m * 4.0;
@@ -142,7 +142,7 @@ void main(){
   if (uKeep < 0.01 || q.w <= 0.0 || any(lessThan(p, vec2(0))) || any(greaterThan(p, vec2(1)))) { o = vec4(un(mix(m, cr / 8.0, 0.5)), 1.0); return; }
   vec2 sz = vec2(textureSize(uAdd, 0)), s = p * sz, c1 = floor(s - 0.5) + 0.5, f = s - c1, w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f), w12 = w1 + w2, p0 = (c1 - 1.0) / sz, p3 = (c1 + 2.0) / sz, p12 = (c1 + w2 / w12) / sz;
   vec4 r = vec4(texture(uAdd, vec2(p12.x, p0.y)).rgb, 1.0) * w12.x * w0.y + vec4(texture(uAdd, vec2(p0.x, p12.y)).rgb, 1.0) * w0.x * w12.y + vec4(texture(uAdd, p12).rgb, 1.0) * w12.x * w12.y + vec4(texture(uAdd, vec2(p3.x, p12.y)).rgb, 1.0) * w3.x * w12.y + vec4(texture(uAdd, vec2(p12.x, p3.y)).rgb, 1.0) * w12.x * w3.y;
-  vec3 h = clamp(sq(max(vec3(0), r.rgb / r.a)), lo, up); float mv = length((p - vP) * sz); float near = exp(-2.6 * dot(off, off)) * 1.35; o = vec4(un(mix(m, h, 1.0 - (1.0 - uKeep * mix(1.0, 0.90, min(1.0, mv * 0.08))) * near)), 1.0);
+  vec3 h = clamp(sq(max(vec3(0), r.rgb / r.a)), lo, up); if (any(isnan(h)) || any(isinf(h))) h = m; /* one bad point must not stay and grow */ float mv = length((p - vP) * sz); float near = exp(-2.6 * dot(off, off)) * 1.35; o = vec4(un(mix(m, h, 1.0 - (1.0 - uKeep * mix(1.0, 0.90, min(1.0, mv * 0.08))) * near)), 1.0);
 }`);
   E.program('down', FULL, HEAD + `in vec2 vP; out vec4 o; uniform sampler2D uTex, uAdd; uniform float uFirst; void main(){ vec2 e = 1.0 / vec2(textureSize(uTex, 0)); vec3 c = texture(uTex, vP).rgb * 4.0 + texture(uTex, vP - e).rgb + texture(uTex, vP + e).rgb + texture(uTex, vP + vec2(e.x, -e.y)).rgb + texture(uTex, vP + vec2(-e.x, e.y)).rgb; c /= 8.0; if (uFirst > 0.5) { vec4 s = texture(uAdd, vP); c = c * (1.0 - s.a) + s.rgb; float l = max(c.r, max(c.g, c.b)); c *= smoothstep(0.55, 2.2, l) * min(1.0, 12.0 / max(l, 1e-3)); } o = vec4(c, 1.0); }`);
   E.program('up', FULL, HEAD + `in vec2 vP; out vec4 o; uniform sampler2D uTex, uAdd; void main(){ vec2 e = 1.0 / vec2(textureSize(uTex, 0)); vec3 c = texture(uTex, vP + vec2(-e.x, 0)).rgb + texture(uTex, vP + vec2(e.x, 0)).rgb + texture(uTex, vP + vec2(0, e.y)).rgb + texture(uTex, vP - vec2(0, e.y)).rgb + 2.0 * (texture(uTex, vP + vec2(-e.x, e.y) * 0.5).rgb + texture(uTex, vP + e * 0.5).rgb + texture(uTex, vP - e * 0.5).rgb + texture(uTex, vP + vec2(e.x, -e.y) * 0.5).rgb); o = vec4(c / 12.0 * 0.92 + texture(uAdd, vP).rgb, 1.0); }`);
@@ -156,7 +156,7 @@ void main(){
 }`);
 
   /* ---- sizes ---- */
-  let S = null; const H = gl.R11F_G11F_B10F, F16 = gl.RGBA16F;
+  let S = null; const H = wide ? gl.R11F_G11F_B10F : gl.RGBA16F, F16 = gl.RGBA16F;
   E.resize = (w, h, scale) => {
     const sw = Math.max(2, Math.round(w * scale)), sh = Math.max(2, Math.round(h * scale)); if (w === E.w && h === E.h && sw === E.sw && sh === E.sh) return;
     if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h; E.w = w; E.h = h; E.sw = sw; E.sh = sh; E.scale = scale; E.fresh = true;
@@ -166,6 +166,8 @@ void main(){
     S.mirror = target(mw, mh, [tex(mw, mh, H, gl.LINEAR, gl.CLAMP_TO_EDGE, Math.min(lv, 6))], tex(mw, mh, D, gl.NEAREST)); S.soft = target(mw, mh, [tex(mw, mh, F16)]);
     let a = sw, b = sh; for (let i = 0; i < 6; i++) { a = Math.max(1, a >> 1); b = Math.max(1, b >> 1); S['g' + i] = target(a, b, [tex(a, b, H)]); if (i < 5) S['u' + i] = target(a, b, [tex(a, b, H)]); } E.S = S;
   };
+
+  E.sound = () => { for (const k in E.S) { gl.bindFramebuffer(gl.FRAMEBUFFER, E.S[k].f); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false; } gl.bindFramebuffer(gl.FRAMEBUFFER, null); return true; }; // can this card really draw into what was made for it?
 
   /* ---- one frame ---- the sets draw themselves: set.draw(pass, F), pass: 'mirror' | 'main' | 'soft' | 'back' | 'photo' | 'front' */
   const UB = new Float32Array(48 + 9 * 4 + 24 + 24 + 4), ubo = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferData(gl.UNIFORM_BUFFER, UB.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo);
