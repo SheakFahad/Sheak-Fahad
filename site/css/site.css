@@ -5,6 +5,7 @@ html { background: var(--night); color: var(--ivory); scrollbar-color: #8a6530 #
 body { margin: 0; font: 400 17px/1.5 Hammersmith, "Gill Sans", "Trebuchet MS", sans-serif; overflow-x: hidden; }
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; display: block; opacity: 0; transition: opacity .5s linear; }
 html:not(.loading):not(.still) #scene { opacity: 1; }
+#reel { position: fixed; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #05070d; } #reel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; opacity: 0; } #reel video.on { opacity: 1; } .loading #reel, .still #reel, .reel #scene { display: none; }
 
 /* the bar: his name in gold on one side; what he is, how to reach him and the stone to press on the other */
 .bar { position: fixed; z-index: 5; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: clamp(8px, 2vw, 32px); padding: calc(var(--t) + clamp(8px, 1vw, 15px)) calc(var(--edge) + var(--r)) 0 calc(var(--edge) + var(--l)); pointer-events: none; opacity: 0; transition: opacity 1.1s ease; }
@@ -80,7 +81,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .bar .sound span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .bar .sound { width: 44px; justify-content: center; } .map .sound { display: flex; margin: 0 0 16px; }
 .more { display: grid; place-items: center; width: 44px; height: 44px; }
 .more svg { width: 27px; height: 27px; fill: var(--gold); }
-@media (max-width: 619px) { .bar .sound { display: none; } } @media (min-width: 620px) { .item { display: block; } .more, .name small { display: none; } } @media (min-width: 620px) and (max-width: 799px) { .tab, .bar .book { font-size: 16px; } .tab { gap: 6px; } .bar { gap: 13px; } .bar .book { padding-inline: 14px; } }
+@media (max-width: 349px) { .bar .sound { display: none; } } @media (max-width: 619px) { .bar .sound { width: 40px; margin-right: -4px; } } @media (max-width: 419px) { .bar { gap: 2px; } .bar .sound { width: 36px; margin: 0; } .bar .book { padding-inline: 11px; } .bar .more { width: 40px; margin-right: -6px; } } @media (min-width: 620px) { .item { display: block; } .more, .name small { display: none; } } @media (min-width: 620px) and (max-width: 799px) { .tab, .bar .book { font-size: 16px; } .tab { gap: 6px; } .bar { gap: 13px; } .bar .book { padding-inline: 14px; } }
 @media (min-width: 900px) and (min-height: 560px) { .rail { display: block; } }
 @media (max-width: 380px) { .bar .book { padding-inline: 14px; font-size: 16px; } .name { font-size: 22px; } }
 
