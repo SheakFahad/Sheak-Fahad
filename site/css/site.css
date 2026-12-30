@@ -237,14 +237,16 @@ dialog::backdrop { background: rgb(3 4 8 / .70); }
 .loading #load { opacity: 1; }
 
 /* the way through the film; the words are for people who listen instead of look */
-main { position: relative; z-index: 1; }
+main { position: relative; z-index: 1; } main, .end { overflow-x: clip; } /* nothing may make the page wider than the phone */
 .place { height: calc(var(--len) * 100vh); height: calc(var(--len) * 100lvh); }
 main::after { content: ""; display: block; height: 100vh; height: 100lvh; }
 /* a browser that cannot draw the film gets its seven best moments as pictures, with the words beside them */
 .still .rail, .still .hint, .still .sound, .still #load, .still #scene { display: none; }
 .still .place { height: auto; min-height: 88vh; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 46vh calc(var(--edge) + var(--r)) clamp(28px, 4vw, 60px) calc(var(--edge) + var(--l)); background: linear-gradient(transparent 45%, rgb(4 6 11 / .92)), var(--pic) 60% 30% / cover no-repeat #05070d; border-bottom: 2px solid #c78932; }
 .still #creative-design { --pic: url(../img/still-1.jpg); } .still #graphic-design { --pic: url(../img/still-2.jpg); } .still #animation { --pic: url(../img/still-3.jpg); } .still #motion-design { --pic: url(../img/still-4.jpg); } .still #ui-ux-design { --pic: url(../img/still-5.jpg); } .still #vibe-coding { --pic: url(../img/still-6.jpg); } .still #design-in-3d { --pic: url(../img/still-7.jpg); }
-.still .tag, .still .proof { position: relative; left: auto; bottom: auto; opacity: 1; visibility: visible; transform: none; } .still .tag i { transform: none; opacity: 1; } .still .rule::after { transform: none; }
+.still .tag, .still .proof { position: relative; left: auto; bottom: auto; opacity: 1; visibility: visible; transform: none; } .still .tag i { transform: none; opacity: 1; } .still .rule::after { transform: none; } .still .tag::before, .still .proof::before { display: none; } .still .tag, .still .proof { width: auto; max-width: 100%; } .still .tag.aside { visibility: visible; } .still .tag.aside p { display: block; } .still main::after { display: none; }
+/* a phone held upright gets pictures made for it, nothing cut away */
+@media (max-aspect-ratio: 78/100) { .still #creative-design { --pic: url(../img/tall-1.jpg); } .still #graphic-design { --pic: url(../img/tall-2.jpg); } .still #animation { --pic: url(../img/tall-3.jpg); } .still #motion-design { --pic: url(../img/tall-4.jpg); } .still #ui-ux-design { --pic: url(../img/tall-5.jpg); } .still #vibe-coding { --pic: url(../img/tall-6.jpg); } .still #design-in-3d { --pic: url(../img/tall-7.jpg); } .still .place { min-height: 168vw; padding-top: 100vw; background-position: 0 0, 50% 0; } }
 .tell { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; animation: none !important; } }
