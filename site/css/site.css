@@ -5,7 +5,7 @@ html { background: var(--night); color: var(--ivory); scrollbar-color: #8a6530 #
 body { margin: 0; font: 400 17px/1.5 Hammersmith, "Gill Sans", "Trebuchet MS", sans-serif; overflow-x: hidden; }
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; display: block; opacity: 0; transition: opacity .5s linear; }
 html:not(.loading):not(.still) #scene { opacity: 1; }
-#reel { position: fixed; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #05070d; } #reel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; opacity: 0; } #reel video.on { opacity: 1; } .loading #reel, .still #reel, .reel #scene { display: none; }
+#reel { position: fixed; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #05070d; } #reel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; opacity: 0; } #reel video.on { opacity: 1; } #reel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; opacity: 0; transition: opacity .16s linear; } #reel img.on { opacity: 1; transition: opacity .45s ease-in-out; } .loading #reel, .still #reel, .reel #scene { display: none; }
 
 /* the bar: his name in gold on one side; what he is, how to reach him and the stone to press on the other */
 .bar { position: fixed; z-index: 5; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: clamp(8px, 2vw, 32px); padding: calc(var(--t) + clamp(8px, 1vw, 15px)) calc(var(--edge) + var(--r)) 0 calc(var(--edge) + var(--l)); pointer-events: none; opacity: 0; transition: opacity 1.1s ease; }
