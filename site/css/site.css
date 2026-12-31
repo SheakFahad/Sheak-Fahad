@@ -101,6 +101,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .rule::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, #ffe2a6, #c78932 60%, transparent); transform: scaleX(0); transform-origin: left; transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
 .tag.on .rule::after { transform: none; }
 .tag p { margin: 0; font-size: clamp(18px, 1.5vw, 24px); line-height: 1.35; }
+.tag.first .this { margin-bottom: .1em; font-size: clamp(20px, 1.9vw, 32px); } .tag.first .rule ~ p { font-size: clamp(20px, 1.9vw, 32px); }
 /* a work he made, told beside its screens */
 .proof { position: fixed; z-index: 3; left: calc(var(--edge) + var(--l)); bottom: calc(var(--b) + clamp(20px, 2.4vw, 40px)); width: min(43vw, 720px); opacity: 0; visibility: hidden; transform: translateY(18px); transition: opacity .35s, transform .6s cubic-bezier(.16, .9, .22, 1), visibility 0s .35s; }
 .proof.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }

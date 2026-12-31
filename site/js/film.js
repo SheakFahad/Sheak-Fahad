@@ -5,10 +5,10 @@ const { M, HEAD, FRAME, FULL } = Core, { mix, sat, step, sub, add, cross, unit, 
 
 /* ---- the cloud between two places ---- it closes, the camera flies on inside it, it opens somewhere else */
 const VEIL_FS = HEAD + FRAME + `in vec2 vP; layout(location=0) out vec4 o; uniform sampler2D uNoise; uniform vec4 uVeil; // how closed, way flown, dawn, width / height
-vec3 puffs(vec2 p, float z, float k){ float s = mix(1.9, 0.30, z); vec2 q = p * s * 0.42 + vec2(k * 0.37, k * 0.61); float a = texture(uNoise, q).g, b = texture(uNoise, q * 2.7 + 0.13).r, c = texture(uNoise, q * 6.1 + 0.4).b; return vec3(a * 0.58 + b * 0.30 + c * 0.12, a, c); }
-void main(){ vec2 p = (vP - 0.5) * vec2(uVeil.w, 1.0); float n = 0.0, w = 0.0, top = 0.0; for (int i = 0; i < 4; i++) { float f = uVeil.y * 0.32 + float(i) * 0.25, z = fract(f), k = float(i) + floor(f) * 4.0, e = sin(3.14159 * z); e *= e; vec3 v = puffs(p, z, k); n += v.x * e; top += (v.x - texture(uNoise, p * mix(1.9, 0.30, z) * 0.42 + vec2(k * 0.37, k * 0.61) + vec2(0.006, -0.018)).g * 0.58 - 0.21) * e; w += e; }
-  n /= w; top = top / w * 5.0; float c = uVeil.x, a = smoothstep(0.0, 0.30, c * 1.42 - (1.0 - n) * 0.92 - length(p) * 0.10 * (1.0 - c)); a = mix(a, 1.0, smoothstep(0.86, 1.0, c));
-  vec3 night = mix(vec3(0.012, 0.017, 0.030), vec3(0.060, 0.076, 0.115), smoothstep(0.30, 0.75, n + top * 0.35)) + vec3(0.070, 0.040, 0.018) * smoothstep(0.35, -0.55, p.y) * n, dawn = mix(vec3(0.200, 0.120, 0.135), vec3(0.95, 0.52, 0.33), smoothstep(0.28, 0.80, n + top * 0.6 + p.y * 0.12)); vec3 col = mix(night, dawn, uVeil.z); col += vec3(0.50, 0.60, 0.95) * uBolt.w * (0.15 + 0.85 * smoothstep(0.35, 0.8, n)) * exp(-dot(p - vec2(0.25, 0.22), p - vec2(0.25, 0.22)) * 2.2);
+vec3 puffs(vec2 p, float z, float k){ float s = mix(1.9, 0.30, z); vec2 q = p * s * 0.42 + vec2(k * 0.37, k * 0.61); float a = textureLod(uNoise, q, 3.0).g, b = textureLod(uNoise, q * 2.7 + 0.13, 2.0).r, c = texture(uNoise, q * 6.1 + 0.4).b; return vec3(a * 0.62 + b * 0.32 + c * 0.06, a, c); }
+void main(){ vec2 p = (vP - 0.5) * vec2(uVeil.w, 1.0); float n = 0.0, w = 0.0, top = 0.0; for (int i = 0; i < 4; i++) { float f = uVeil.y * 0.32 + float(i) * 0.25, z = fract(f), k = float(i) + floor(f) * 4.0, e = sin(3.14159 * z); e *= e; vec3 v = puffs(p, z, k); n += v.x * e; top += (v.x - textureLod(uNoise, p * mix(1.9, 0.30, z) * 0.42 + vec2(k * 0.37, k * 0.61) + vec2(0.006, -0.018), 3.0).g * 0.58 - 0.21) * e; w += e; }
+  n /= w; top = top / w * 5.0; float c = uVeil.x, a = smoothstep(0.0, 0.62, c * 1.62 - (1.0 - n) * 0.92 - length(p) * 0.10 * (1.0 - c)); a = mix(a, 1.0, smoothstep(0.86, 1.0, c));
+  vec3 night = mix(vec3(0.012, 0.017, 0.030), vec3(0.060, 0.076, 0.115), smoothstep(0.10, 0.98, n + top * 0.10)) + vec3(0.070, 0.040, 0.018) * smoothstep(0.35, -0.55, p.y) * n, dawn = mix(vec3(0.200, 0.120, 0.135), vec3(0.95, 0.52, 0.33), smoothstep(0.12, 0.95, n + top * 0.18 + p.y * 0.12)); vec3 col = mix(night, dawn, uVeil.z); col += vec3(0.50, 0.60, 0.95) * uBolt.w * (0.15 + 0.85 * smoothstep(0.35, 0.8, n)) * exp(-dot(p - vec2(0.25, 0.22), p - vec2(0.25, 0.22)) * 2.2);
   vec3 y = film(col * uFwd.w); y += (still(gl_FragCoord.xy) - 0.5) / 255.0; o = vec4(y * a, a); }`;
 
 function Veil(E) {
@@ -16,8 +16,8 @@ function Veil(E) {
   const N = 70, pts = [new Array(N)]; for (let i = 0; i < N; i++) pts[0][i] = [0, 0, -1 - i, 1]; const line = V.line = Core.Line(E, pts, { width: 0.018, pass: 'front', mirror: false, ink: [1.05, 0.56, 0.17] });
   V.draw = (pass, F) => { if (pass !== 'front' || V.amount < 0.003) return; const u = E.use('veil'); gl.uniform4f(u.uVeil, V.amount, V.fly, V.dawn, E.w / E.h); E.full(); const k = step(0.25, 0.9, V.amount); if (k < 0.01) return;
     // the line lives in front of the camera, so it stays where it is when the place behind the cloud changes
-    const t = V.fly; for (let i = 0; i < N; i++) { const s = i / (N - 1), z = 0.7 + 46 * s * s, sway = z * 0.10; pts[0][i] = [Math.sin(s * 6.5 - t * 1.6) * sway * (0.4 + s) + 0.10 * (1 - s), -0.36 * (1 - s) * (0.8 + z * 0.10) + Math.sin(s * 4.6 - t * 1.1 + 1) * sway * 0.55, -z, 1]; } line.reshape(pts);
-    const r = F.right, y = F.upv, d = F.dir; line.at = new Float32Array([r[0], r[1], r[2], 0, y[0], y[1], y[2], 0, -d[0], -d[1], -d[2], 0, F.eye[0], F.eye[1], F.eye[2], 1]); line.power = k; line.width = 0.012; line.draw('front', F); };
+    const t = V.fly; for (let i = 0; i < N; i++) { const s = i / (N - 1), z = 0.34 + 46 * s * s, sway = z * 0.10; pts[0][i] = [Math.sin(s * 4.4 - t * 1.6) * sway * (0.4 + s) + 0.10 * (1 - s), -0.36 * (1 - s) * (0.8 + z * 0.10) + Math.sin(s * 4.6 - t * 1.1 + 1) * sway * 0.55, -z, 1]; } line.reshape(pts);
+    const r = F.right, y = F.upv, d = F.dir; line.at = new Float32Array([r[0], r[1], r[2], 0, y[0], y[1], y[2], 0, -d[0], -d[1], -d[2], 0, F.eye[0], F.eye[1], F.eye[2], 1]); line.power = k; line.width = 0.014; line.tip = 0.035; line.draw('front', F); };
   return V;
 }
 
