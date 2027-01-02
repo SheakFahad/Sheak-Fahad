@@ -1,7 +1,7 @@
 /* Starts the film, follows the scroll bar, keeps it smooth, and makes the later places ready while the first one is being watched. */
 (function () {
 'use strict';
-const root = document.documentElement, cv = document.getElementById('scene'), line = document.getElementById('load'), quiet = matchMedia('(prefers-reduced-motion: reduce)'), { M } = Core, END = Core.Piccadilly.END;
+const root = document.documentElement, cv = document.getElementById('scene'), line = document.getElementById('load'), quiet = matchMedia('(prefers-reduced-motion: reduce)'), { M } = Core, END = Core.Opening.END;
 const dev = /[?&]dev/.test(location.search);
 
 /* canvas size in millions of points, and how fine the scene inside it is drawn. The canvas stays as fine as the screen, so he is always sharp; only the city behind him gets coarser on a slow computer */
@@ -18,15 +18,26 @@ const rest = ms => new Promise(r => setTimeout(r, ms || 0)), soon = () => new Pr
 const watch = () => { const gl = E.gl, x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (!x) return null; let q = null, wait = 0; return { ms: 0, quick() { wait = 0; }, begin() { if (q || wait-- > 0) return; q = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, q); this.on = true; }, end() { if (this.on) { gl.endQuery(x.TIME_ELAPSED_EXT); this.on = false; } else if (q && gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(x.GPU_DISJOINT_EXT)) { const v = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; this.ms = this.ms ? M.mix(this.ms, v, 0.3) : v; } gl.deleteQuery(q); q = null; wait = 6; } } }; };
 /* what counts is how many pictures come late. The fineness changes while the page rests, on the way only when it cannot be helped, and never up again after a step down: a change of fineness is itself a small jolt */
 let bad = 0, cap = 0; let weak = 0; const adapt = ms => { if (rolls) return;
-  if (ms > 120 || busy) { slow.length = 0; return; } slow.push(ms); if (slow.length < 30) return; const g = timer ? timer.ms : 0, held = cap > 26 && quick < 6 && g < 30, late = slow.filter(x => x > (held ? 44 : 22)).length, away = moves(); slow.length = 0;
+  if (ms > 120 || busy) { slow.length = 0; return; } slow.push(ms); if (slow.length < 30) return; const g = timer ? timer.ms : 0, held = cap > 26 && quick < 6 && g < 30, late = slow.filter(x => x > (held || every > 1 ? 44 : 22)).length, away = moves(); slow.length = 0;
   /* the coarsest picture and still most of them late: this phone sees the film better as video */ if (phone && level === 0 && ms > 45 && late > 20 && ++weak > 2) return failed('too slow: ' + Math.round(ms) + ' ms');
   if (late > 4) { calm = 0; if (level > 0 && (!away || ++bad > 1)) { level = Math.max(0, level - (g > 24 ? 2 : 1)); top = level; bad = 0; size(); } } else { bad = 0; if (!late && !away && (g > 0 ? g < (cap > 26 ? 13 : 8) : quick > 5 && level < 6) && level < top && ++calm > 5) { level++; calm = 0; size(); } } };
+/* an even beat counts more than anything: on the way the large surfaces get coarser until every picture is ready in time (E.ease), and where even that is not enough on the slowest
+   computers, every second picture is left out, always every second one. Standing still everything is as fine as the screen again. Each place remembers what was right for it */
+const PACE = {}, SEED = { 'creative-design': 0.48, 'graphic-design': 0.72, animation: 0.62, 'motion-design': 0.82, 'ui-ux-design': 0.72, 'vibe-coding': 0.60 }; let every = 1, odd = 0, run = [], stood = 0;
+const pace = ms => { if (rolls || cap > 26 || E.quiet) { E.ease = 1; every = 1; return; }
+  const away = t >= END && (moves() || Math.abs(goal() - pos) > 0.002), id = film.now.id, key = (t < END ? 'open' : away ? 'way' : 'rest') + ' ' + id, low = t < END ? 0.85 : away ? (id === 'creative-design' ? 0.44 : 0.5) : 1;
+  let p = PACE[key]; if (!p) p = PACE[key] = { k: t < END ? (level ? 1 : 0.9) : away && !level && id === 'creative-design' ? 0.85 : away ? Math.min(1, (SEED[id] || 0.7) + (level > 2 ? 1 : level * 0.15)) : 1, every: !level && (t < END || id === 'creative-design' || (!away && (id === 'creative-design' || id === 'vibe-coding'))) ? 2 : 1, no: 9, good: 0 };
+  if (p !== run.p) { run = []; run.p = p; } else if (ms < 120 && !busy) run.push(ms);
+  if (run.length >= 12) { const late = run.filter(x => x > (p.every > 1 ? 42 : 21.5)).length; run.length = 0;
+    if (late > 2) { p.good = 0; if (p.k > low + 0.01) { p.no = Math.min(p.no, p.k); p.k = Math.max(low, p.k - 0.09); } else if (p.every === 1 && !level && ++p.bad > 1) { p.every = 2; p.k = Math.max(low, 0.9); p.no = 9; } p.bad = p.bad || 0; } else { p.bad = 0; if (!late && ++p.good > 5 && p.every === 1 && p.k < 1 && p.k + 0.06 < p.no && timer && timer.ms > 0 && timer.ms < 8.5) { p.k = Math.min(1, p.k + 0.06); p.good = 0; } } }
+  /* a moment of rest before it gets fine again, so that a second push finds everything as it was */
+  stood = away ? 0 : stood + 1; const want = !away && t >= END && stood < 5 ? E.ease : p.k; E.ease += Math.max(-0.14, Math.min(0.07, want - E.ease)); if (every !== p.every && (away || stood > 20 || t < END)) { every = p.every; odd = 0; } };
 const moves = () => !!(glide && glide.y !== null) || !!jump;
 /* before the curtain opens the card shows what it can do, so that the film starts with the right fineness */
-const weigh = async () => { { const d = []; let a = await new Promise(requestAnimationFrame); for (let i = 0; i < 14; i++) { const b = await new Promise(requestAnimationFrame); d.push(b - a); a = b; } d.sort((x, y) => x - y); cap = d[7]; /* how fast this screen can go with nothing to draw */ } if (!timer) return; const l = []; for (let i = 0; i < 26; i++) { film.set(0, 7.4 + i * 0.016, 0.016); timer.begin(); film.draw(); timer.end(); timer.quick(); if (timer.ms) l.push(timer.ms); await soon(); } if (!l.length) return; const g = Math.min(...l.slice(1)); level = Math.min(level, g < 12 ? 3 : g < 17 ? 2 : g < 32 ? 1 : 0); size(); };
+const weigh = async () => { { const d = []; let a = await new Promise(requestAnimationFrame); for (let i = 0; i < 14; i++) { const b = await new Promise(requestAnimationFrame); d.push(b - a); a = b; } d.sort((x, y) => x - y); cap = d[7]; /* how fast this screen can go with nothing to draw */ } for (const [q, k] of [[0.3, 0.6], [1.0, 0.6], [1.8, 0.6], [2.19, 0.6], [0, 1]]) { E.ease = k; film.set(q, END, 0.001); film.draw(); await soon(); } E.fresh = true; /* the way out of the first picture is drawn once unseen, so that the first push does not stick */ if (!timer) return; const l = []; for (let i = 0; i < 26; i++) { film.set(0, 7.4 + i * 0.016, 0.016); timer.begin(); film.draw(); timer.end(); timer.quick(); if (timer.ms) l.push(timer.ms); await soon(); } if (!l.length) return; const g = Math.min(...l.slice(1)); level = Math.min(level, g < 12 ? 3 : g < 17 ? 2 : g < 32 ? 1 : 0); size(); };
 let quick = 0, tick = 0, beat = 1 / 60, owed = 0; // six pictures in a row that came faster than thirty a second: then the screen can do more; counted also while nothing was drawn
 const frame = now => {
-  requestAnimationFrame(frame); if (quick < 6) quick = now - tick < 24 ? quick + 1 : 0; { const d = Math.min(0.05, (now - tick) / 1000); tick = now; /* the step of time is evened out, so that one late picture does not make everything jump */ owed = Math.max(-0.03, Math.min(0.06, owed + d - beat)); beat = Math.max(0.004, beat + (d - beat) * 0.12 + owed * 0.06); if (glide) glide.tick(beat); } if (document.hidden || lost || !started || (t >= END && foot && foot.getBoundingClientRect().top < 1)) { last = now; return; } const ms = now - last; last = now; if (!ms) return; const dt = beat;
+  requestAnimationFrame(frame); if (every > 1 && started && !lost && (odd ^= 1)) return; if (quick < 6) quick = now - tick < 24 ? quick + 1 : 0; { const d = Math.min(0.05, (now - tick) / 1000); tick = now; /* the step of time is evened out, so that one late picture does not make everything jump */ owed = Math.max(-0.03, Math.min(0.06, owed + d - beat)); beat = Math.max(0.004, beat + (d - beat) * 0.12 + owed * 0.06); if (glide) glide.tick(beat); } if (document.hidden || lost || !started || (t >= END && foot && foot.getBoundingClientRect().top < 1)) { last = now; return; } const ms = now - last; last = now; if (!ms) return; const dt = beat;
   const g = goal(); if (t < END) { if (rolls) { if (g > 0.05) film.hurry = true; if (film.skip) t = END; else if (!film.stall) t = Math.min(END - (film.hurry ? 0.001 : 0), t + dt); } else t += dt * (g > 0.05 || film.hurry ? 4.5 : 1); if (t >= END) { t = END; root.classList.add('ready'); if (ui) ui.awake(); later(); } }
   if (t >= END) {
     const far = Math.abs(g - pos), open = film.open(); if (!jump && far > 2.4 && !E.quiet) jump = { a: 0, b: -1 }; if (E.quiet && far > 0.02 && !jump) jump = { a: 0, b: -1 };
@@ -34,7 +45,7 @@ const frame = now => {
     else { const to = Math.min(g, open), d = (to - pos) * (1 - Math.exp(-dt * 5.5)); pos = Math.abs(to - pos) < 5e-5 ? to : pos + d; root.classList.toggle('waiting', g > open + 0.02); }
   }
   film.look[0] += (aim[0] - film.look[0]) * (1 - Math.exp(-dt * 3)); film.look[1] += (aim[1] - film.look[1]) * (1 - Math.exp(-dt * 3));
-  if (timer) timer.begin(); const c = film.set(pos, t, dt); film.draw(); if (timer) timer.end(); if (ui) ui.update(film, pos, c); if (t > 0.5) adapt(ms);
+  pace(ms); if (timer) timer.begin(); const c = film.set(pos, t, dt); film.draw(); if (timer) timer.end(); if (ui) ui.update(film, pos, c); if (t > 0.5) adapt(ms);
 };
 const aim = [0, 0];
 addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; aim[0] = e.clientX / innerWidth * 2 - 1; aim[1] = e.clientY / innerHeight * 2 - 1; }, { passive: true }); document.addEventListener('pointerleave', () => { aim[0] = aim[1] = 0; });
@@ -43,7 +54,7 @@ addEventListener('resize', () => { measure(); size(); }); for (const k of ['poin
 /* the other places, one after the other, in the quiet moments */
 /* a new place is drawn a few times unseen, in a moment when nobody scrolls, so that arriving there never sticks */
 let moved = 0; addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
-const warm = async p => { if (rolls) return; for (const q of [0.22, 0.45, 0.62, 0.85]) { for (let i = 0; i < 40 && performance.now() - moved < 500; i++) await rest(100); if (lost || jump || film.now === p) return; const l = film.life, a = film.amb; film.set(p.from + p.len * q, END, 0.001); film.draw(); film.set(pos, t, 0.001); film.life = l; film.amb = a; E.fresh = true; film.draw(); await rest(120); } };
+const warm = async p => { if (rolls) return; for (const q of [0.22, 0.45, 0.62, 0.85]) { for (let i = 0; i < 40 && performance.now() - moved < 500; i++) await rest(100); if (lost || jump || film.now === p) return; const l = film.life, a = film.amb; E.ease = q === 0.45 ? 0.6 : 1; film.set(p.from + p.len * q, END, 0.001); film.draw(); E.ease = 1; film.set(pos, t, 0.001); film.life = l; film.amb = a; E.fresh = true; film.draw(); await rest(120); } };
 let going = false; const later = async () => { if (going) return; going = true; let tries = 0; for (let i = 1; i < film.places.length; i++) { try { busy = true; await film.make(i, load, async () => { await rest(20); for (let k = 0; k < 60 && moves() && glide && glide.to !== null && glide.to / unit < film.open() - 0.05; k++) await rest(60); }); await warm(film.places[i]); busy = false; } catch (e) { busy = false; console.error(e); film.places[i].state = 0; film.places[i].wait = null; if (lost) return; if (++tries > 3) return failed(); await rest(4000); i--; } } };
 
 /* the graphics cannot draw the film: a phone then plays the same film from small video pieces (reel.js), remembered for a week. Only when that fails too: the page with pictures. ?check shows the reason */
@@ -64,5 +75,5 @@ const begin = async () => {
 };
 root.classList.add('loading'); requestAnimationFrame(frame); begin().catch(failed);
 /* for looking at single moments while building */
-if (dev) window.FILM = { still: (p, s) => { started = false; pos = p; t = s === undefined ? END : s; for (let i = 0; i < 12; i++) { film.set(pos, t, 1 / 60); film.draw(); } return [pos, t]; }, run: () => { started = true; }, get level() { return [level, E.w, E.h, E.scale, timer && timer.ms.toFixed(1)]; }, set level(l) { level = l; top = l; size(); } };
+if (dev) window.FILM = { still: (p, s) => { started = false; pos = p; t = s === undefined ? END : s; for (let i = 0; i < 12; i++) { film.set(pos, t, 1 / 60); film.draw(); } return [pos, t]; }, run: () => { started = true; }, pace: PACE, get level() { return [level, +E.ease.toFixed(2), every, E.w, E.h, E.scale, timer && timer.ms.toFixed(1)]; }, set level(l) { level = l; top = l; size(); } };
 })();

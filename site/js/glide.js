@@ -4,7 +4,7 @@
 'use strict';
 const root = document.documentElement, foot = document.querySelector('.end'), bar = document.getElementById('bar');
 /* where the film rests, in screens inside each place */
-const REST = { 'creative-design': [0], 'graphic-design': [1.0, 2.8], 'animation': [1.1, 2.95], 'motion-design': [1.95, 3.9], 'ui-ux-design': [0.95, 3.4], 'vibe-coding': [2.2, 4.75], 'design-in-3d': [1.3, 3.2] }; Core.REST = REST;
+const REST = { 'creative-design': [0], 'graphic-design': [2.8], 'animation': [2.15], 'motion-design': [1.5], 'ui-ux-design': [1.75], 'vibe-coding': [2.2, 4.75] }; Core.REST = REST;
 
 Core.Glide = o => { // o.open(): how far the film stands, in points of the page; o.hurry(): the opening shall end sooner
   const G = { y: null, to: null }; let to = null, v = 0, fast = 1, far = 1, mine = -1;

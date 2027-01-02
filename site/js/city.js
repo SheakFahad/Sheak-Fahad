@@ -155,6 +155,7 @@ void main(){ float e = 1.0 / 1024.0, a = H(vP), x = H(vP + vec2(e, 0)), y = H(vP
   C.draw = (pass, F) => { if (pass !== 'main' && pass !== 'mirror') return; const mir = pass === 'mirror';
     { const u = E.use('stone'); gl.uniform3f(u.uWarm, C.warm[0] * C.power, C.warm[1] * C.power, C.warm[2] * C.power); for (const p of C.pieces) { if (!p.on || !(mir ? p.mirror : p.main)) continue; E.bind('uA', p.m.tex); gl.uniform4f(u.uKind, p.m.top * (p.dim || 1), p.fine, p.lit, p.wet); gl.uniformMatrix4fv(u.uBase, false, p.base || ONE); const k = p.make; if (k) gl.uniform4f(u.uMake, k[0], k[1], k[2], 1); else gl.uniform4f(u.uMake, 0, 0, 0, 0); p.mesh.draw(p.count, 0); } }
     if (!mir && C.road) { const u = E.use('road'); E.bind('uRoad', G.road); E.bind('uAdd', G.words); gl.uniform3f(u.uWarm, C.warm[0] * C.power, C.warm[1] * C.power, C.warm[2] * C.power); gl.uniform4fv(u.uLane, C.lane); gl.uniform4fv(u.uSpot, C.spot); gl.uniform4fv(u.uSpotB, C.spotB); gl.uniform4fv(u.uWord, C.word); gl.uniform4fv(u.uPool, C.pool); C.road.draw(); }
+    if (C.bare) return; // only the pieces, without ground and sky
     { const u = E.use('sky'); gl.uniform1f(u.uFogTop, C.fogTop || 9); gl.disable(gl.CULL_FACE); E.full(); gl.enable(gl.CULL_FACE); } };
   return C;
 }

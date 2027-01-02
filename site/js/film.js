@@ -11,13 +11,22 @@ void main(){ vec2 p = (vP - 0.5) * vec2(uVeil.w, 1.0); float n = 0.0, w = 0.0, t
   vec3 night = mix(vec3(0.012, 0.017, 0.030), vec3(0.060, 0.076, 0.115), smoothstep(0.10, 0.98, n + top * 0.10)) + vec3(0.070, 0.040, 0.018) * smoothstep(0.35, -0.55, p.y) * n, dawn = mix(vec3(0.200, 0.120, 0.135), vec3(0.95, 0.52, 0.33), smoothstep(0.12, 0.95, n + top * 0.18 + p.y * 0.12)); vec3 col = mix(night, dawn, uVeil.z); col += vec3(0.50, 0.60, 0.95) * uBolt.w * (0.15 + 0.85 * smoothstep(0.35, 0.8, n)) * exp(-dot(p - vec2(0.25, 0.22), p - vec2(0.25, 0.22)) * 2.2);
   vec3 y = film(col * uFwd.w); y += (still(gl_FragCoord.xy) - 0.5) / 255.0; o = vec4(y * a, a); }`;
 
+/* ---- the golden line ---- one line from the car to the last place, never cut: it runs out of the picture's lower edge to where the eye goes, through every cloud,
+   and in each place it ends at something and brings it to light. A place may say where: it.come / it.go = { way(u): a point of the world, head, to, from, far } */
+function Thread(E) {
+  const N = 360, pts = [new Array(N)]; for (let i = 0; i < N; i++) pts[0][i] = [i & 1 ? 0.5 : 0, i * 0.01, -5, 1]; const L = Core.Line(E, pts, { width: 1, pass: 'front', mirror: false, even: true, ink: [1.25, 0.68, 0.21] }); L.tip = 0.05; const T = { on: false, line: L, to: 1, from: 0, power: 1 };
+  /* how it lies before the camera: from below the picture in one calm bend to a point far away */
+  const free = (u, t, F) => { const v = 1 - u, w = Math.pow(v, 1.15), x = (0.46 * Math.sin(u * 3.0 + 0.42 + 0.22 * Math.sin(t * 0.5)) * w + 0.10 * v) * Math.min(1, F.tx / F.ty / 0.9 + 0.35), y = mix(0.07, -1.12, Math.pow(v, 1.75)), z = 2.0 / (1 - 0.972 * u); return [x * z * F.tx, y * z * F.ty, z]; };
+  /* way: where it lies in this place, k: how far it has settled there; near: from which part of it on */
+  T.lay = (F, t, way, k, rest, near) => { const e = F.eye, d = F.fwd || unit(sub(F.at, e)), z = d.map(v => -v), r = unit(cross(F.up || [0, 1, 0], z)), y = cross(z, r), h = (F.shift || [0, 0]); for (let i = 0; i < N; i++) { const u = i / (N - 1), a = free(Math.min(1, u / rest), t, F); a[0] -= h[0] * a[2] * F.tx * 0.5; let p = [0, 1, 2].map(j => e[j] + r[j] * a[0] + y[j] * a[1] + d[j] * a[2]); if (way && k > 0) { const q = way(u), m = k * (near ? step(0, near, u) : 1); p = [0, 1, 2].map(j => mix(p[j], q[j], m)); } const D = Math.max(0.3, (p[0] - e[0]) * d[0] + (p[1] - e[1]) * d[1] + (p[2] - e[2]) * d[2]); pts[0][i] = [p[0], p[1], p[2], D * F.ty * mix(0.0036, 0.0016, step(1.5, 14, D))]; } L.reshape(pts); };
+  T.draw = F => { if (!T.on || T.power < 0.01 || T.to <= T.from) return; L.from = T.from; L.to = T.to; L.power = T.power; L.draw('front', F); };
+  return T;
+}
+
 function Veil(E) {
-  const gl = E.gl, V = { on: true, amount: 0, fly: 0, dawn: 0, line: null }; E.program('veil', FULL, VEIL_FS);
-  const N = 70, pts = [new Array(N)]; for (let i = 0; i < N; i++) pts[0][i] = [0, 0, -1 - i, 1]; const line = V.line = Core.Line(E, pts, { width: 0.018, pass: 'front', mirror: false, ink: [1.05, 0.56, 0.17] });
-  V.draw = (pass, F) => { if (pass !== 'front' || V.amount < 0.003) return; const u = E.use('veil'); gl.uniform4f(u.uVeil, V.amount, V.fly, V.dawn, E.w / E.h); E.full(); const k = step(0.25, 0.9, V.amount); if (k < 0.01) return;
-    // the line lives in front of the camera, so it stays where it is when the place behind the cloud changes
-    const t = V.fly; for (let i = 0; i < N; i++) { const s = i / (N - 1), z = 0.34 + 46 * s * s, sway = z * 0.10; pts[0][i] = [Math.sin(s * 4.4 - t * 1.6) * sway * (0.4 + s) + 0.10 * (1 - s), -0.36 * (1 - s) * (0.8 + z * 0.10) + Math.sin(s * 4.6 - t * 1.1 + 1) * sway * 0.55, -z, 1]; } line.reshape(pts);
-    const r = F.right, y = F.upv, d = F.dir; line.at = new Float32Array([r[0], r[1], r[2], 0, y[0], y[1], y[2], 0, -d[0], -d[1], -d[2], 0, F.eye[0], F.eye[1], F.eye[2], 1]); line.power = k; line.width = 0.014; line.tip = 0.035; line.draw('front', F); };
+  const gl = E.gl, V = { on: true, amount: 0, fly: 0, dawn: 0, thread: null }; E.program('veil', FULL, VEIL_FS);
+  V.draw = (pass, F) => { if (pass === 'last') return V.thread.draw(F); if (pass === 'front' && V.amount > 0.003) { const u = E.use('veil'); gl.uniform4f(u.uVeil, V.amount, V.fly, V.dawn, E.w / E.h); E.full(); } };
+  V.thread = Thread(E);
   return V;
 }
 
@@ -45,9 +54,14 @@ function Film(E, o) {
   film.set = (pos, t, dt) => {
     const [i, q] = film.where(pos), p = P[i], c = film.c = { q, t, dt, life: film.life = (film.life || 0) + dt, look: film.look, film, s: q * p.len, len: p.len }; W.storm.face = [9, 9, 1, 1];
     if (film.now !== p) { const was = film.now; film.now = p; if (was && was.it.leave) was.it.leave(); E.sets.length = 0; E.sets.push(...p.it.sets(), W.veil); if (p.it.enter) p.it.enter(was); if (!was || was.set !== p.set) E.fresh = true; }
-    const a = p.set !== (P[i - 1] || p).set ? 1 - step(0, 0.85, c.s) : 0, b = p.set !== (P[i + 1] || p).set ? step(p.len - 0.85, p.len, c.s) : 0; W.veil.amount = Math.max(a, b, film.cover || 0); W.veil.fly = pos * 0.9 + film.life * 0.12; F.lights = []; F.fwd = null; F.up = null; F.mirror = true; F.bolt = [0.3, 0.8, -0.5, 0]; F.wave = [0, 0, 0, 1e4]; F.exposure = 1; F.keep = 0.9;
-    p.it.pose(F, c); F.hide = W.veil.amount > 0.998; return c;
+const L = p.len, first = p.set !== (P[i - 1] || p).set, last = p.set !== (P[i + 1] || p).set, a = first ? 1 - step(0.06, 0.56, c.s) : 0, b = last ? step(L - 0.56, L - 0.06, c.s) : 0; W.veil.amount = Math.max(a, b, film.cover || 0); W.veil.fly = pos * 0.9 + film.life * 0.12; F.lights = []; F.fwd = null; F.up = null; F.mirror = true; F.bolt = [0.3, 0.8, -0.5, 0]; F.wave = [0, 0, 0, 1e4]; F.exposure = 1; F.keep = 0.9;
+    F.room = false; for (const b of W.storm.bolts) b.glow = 0; /* every place lights its own lightning */ p.it.pose(F, c); F.hide = W.veil.amount > 0.998; F.veiled = W.veil.amount > 0.003; thread(p.it, c, L, first, last); return c;
   };
+  /* where the golden line is now */
+  const thread = (it, c, L, first, last) => { const T = W.veil.thread, s = c.s, come = first && it.come, go = last && it.go, out = go && go.at !== undefined ? go.at : Math.max(L - 0.95, (film.now.land || 0) + 0.06), t = film.life; T.on = true; T.power = 1;
+    if (last && s >= out) { const to = go && go.to ? go.to(s) : step(out, L - 0.22, s); T.to = to > 0.999 ? 1 : to; T.from = 0; T.lay(F, t, go && go.way, go ? 1 - step(L - 0.62, L - 0.16, s) : 0, 1, 0); }
+    else if (first && s < (come ? come.end : 0.53)) { const rest = come ? come.rest : 1; T.to = come ? Math.max(rest, come.to(s)) : 1; if (T.to > 0.999) T.to = 1; T.from = come ? come.from(s) : step(0.10, 0.52, s); T.power = come && come.power ? come.power(s) : 1; T.lay(F, t, come && come.way, come ? step(0, come.settle || 0.34, s) : 0, rest, come ? come.near : 0); }
+    else if (film.cover > 0.02) { T.to = 1; T.from = 0; T.power = step(0.35, 0.9, film.cover); T.lay(F, t, null, 0, 1, 0); } else T.on = false; };
   film.draw = () => E.frame(F);
 
   /* lightning that comes by itself while somebody is looking: seldom, never twice in a row, never when motion is unwelcome */
