@@ -53,7 +53,7 @@ function Opening(E, W) {
     // his own drawing in the air where the car stands, and from there the way down the street
     gold = W.gold = Core.Line(E, home, { width: 0.0050, ink: [2.6, 1.42, 0.46] });
     others = [[41, [330, 520, -900], [265, 60, -900], 1.3], [58, [-250, 470, -900], [-215, 120, -900], 1.1], [77, [235, 500, -950], [190, 70, -950], 1.2]].map(b => storm.bolt(...b));
-    far = storm.bolt(31, [40, 470, -900], [75, 50, -900], 1.5); V = Core.Venue(E, W); V.wide = 2560; name = await Core.Sign(E, V, { em: 110, string: true }); plaza.halos = [{ p: head, r: 1.5, c: [0.95, 0.93, 0.86], k: 0 }]; return P;
+    far = storm.bolt(31, [40, 470, -900], [75, 50, -900], 1.5); V = Core.Venue(E, W); V.wide = 2560; plaza.halos = [{ p: head, r: 1.5, c: [0.95, 0.93, 0.86], k: 0 }]; return P;
   };
   const CAM = [[0, [-4.6, 2.6, -11.5], [1.2, 8.3, -34], 0.80], [2.4, [-1.6, 4.6, -13.6], [0.5, 8.6, -34], 0.80], [4.7, [0.6, 4.2, -10.5], [0, 8.6, -34], 0.84], [6.0, [0.5, 2.3, -0.4], [0, 5.0, -34], 0.84], [LAND, [0.1, 1.35, 3.3], [0, 1.9, -12], 0.72], [8.8, [-0.35, 1.22, 2.9], [0, 1.25, -8], 0.66], [END, [0, 1.30, 2.1], [0, 1.10, -6], 0.62]];
   const AWAY = [[0, [0, 1.30, 2.1], [0, 1.10, -6], 0.62], [0.8, [0.15, 1.60, 1.1], [0.2, 2.1, -12], 0.60], [1.6, [0.35, 2.15, -0.5], [0.5, 4.6, -30], 0.56], [2.2, [0.5, 2.7, -2.0], [0.8, 7.5, -40], 0.52]];
@@ -80,17 +80,15 @@ function Opening(E, W) {
     { const wake = step(LAND - 0.1, GO + 1.7, t), out = t >= END ? 1 : step(OUT[0], OUT[1], sec); plaza.lit = wake; plaza.night = mix(0.60, 1.0, step(HIT + 0.5, GO + 1.2, t)) * mix(0.75, 1, step(0, 0.8, t)); plaza.side = step(LAND - 0.9, LAND + 0.3, t) * (1 - out) * 0.985; const e = ride.point(0.985, 0.5, 5.85), v = E.VP && E.screen(e); plaza.edge = v && v[2] > 0 ? v[0] : 0.85; F.mood = [wake, 1, 0, 0.45];
       plaza.spotB[2] = 0.95 * there * (1 - step(0.3, 0.9, g)); const f = ride.point(man[0], 0.955, 5.85); plaza.man = [f[0], f[2], 0.42, (sec > 0.5 ? step(0.5, 1.1, sec) : 0) * (1 - step(0.3, 0.9, g))]; const k = lit * (1 - g) * (0.55 + 0.9 * Math.exp(-Math.max(0, t - GO - 0.27) * 2.0)) * step(0.075, 0.13, past); plaza.lamp = [head[0] + 0.35, head[2] + 1.5, k]; plaza.halos[0].k = k * 0.62; }
     // the answer: where the question stood, his name lights up over the avenue as he comes to the car
-    { const on = t - NAME, k = on < 0 ? 0 : t >= END ? 1 : on < 0.10 ? 0.7 : on < 0.20 ? 0.12 : on < 0.30 ? 0.8 : on < 0.38 ? 0.3 : step(0.38, 0.9, on) * 0.7 + 0.3; hung = k > 0.01 ? name([0, 9.2, ASK.z], 8.4, { a: k, mirror: 1, halo: 0.75 }) : []; V.time = F.time; }
     F.lights = []; if (t < HIT) F.lights.push({ p: add(tip, [0, 0, 0.7]), c: [1, 0.62, 0.24], k: 3 * (dr > 0 && dr < 1 ? 1 : 0.3), s: 0.4 }, { p: [0, 9, -32.5], c: [1, 0.13, 0.10], k: 15 * ban.stage[3], s: 2, w: 11 }, { p: [5, 13, -26], c: [0.60, 0.74, 1], k: 160, s: 2 }, { p: [-5, 5, -26], c: [1, 0.72, 0.42], k: 60, s: 2 });
     F.exposure = mix(1.35, 1, step(HIT, LAND, t)); F.fog = [0, 0, 0, 0.0004]; F.sky = [0.036, 0.052, 0.098, 45]; F.fx = { glow: 0.085, corners: 0.60, flash: 0, grain: 0.020 }; F.tone = [0, 0, 0, 0]; F.room = false;
     if (t > GO && s0 < 1) { const d = ride.d, z = 5.85, p = ride.point(man[0], man[1], z), s = E.VP && E.screen(p); if (s && s[2] > 0) { const r = d.face[3] * d.h / d.f * z / s[2]; storm.face = [s[0] * 2 - 1, s[1] * 2 - 1, r / F.tx * 1.7, r / F.ty * 1.7]; } }
   };
   P.leave = () => { W.F.tone = null; };
-  /* out of the car, over the wet road, down the avenue under his name */
+  /* out of the car, over the wet road, down the avenue */
   const DOWN = [[0, [0.55, 0.62, -4.0]], [0.10, [1.25, 0.22, -4.9]], [0.24, [1.75, 0.10, -8]], [0.42, [0.55, 0.10, -15]], [0.60, [-1.3, 0.10, -28]], [0.78, [-0.5, 0.25, -55]], [1, [0, 1.3, -150]]];
   P.go = { at: 0.34, to: s => step(0.34, 1.30, s), way: u => along(DOWN, u)[0] };
-  const sign = { on: true, draw: (pass, F) => { if (pass === 'back' && hung.length) V.panes(F, hung, 0.55); } };
-  P.sets = () => [plaza, ban, city, storm.sky, sign, gold, art, marks, fly, ride, storm]; return P;
+  P.sets = () => [plaza, ban, city, storm.sky, gold, art, marks, fly, ride, storm]; return P;
 }
 Core.Opening = Opening; Opening.END = END; Core.PLACES.push({ id: 'creative-design', name: 'The opening', set: 'plaza', len: 2.2, land: 0, tag: [[0, 0.95]], create: Opening });
 })();

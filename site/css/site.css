@@ -20,6 +20,8 @@ html:not(.loading):not(.still) #scene { opacity: 1; }
 .name { display: flex; align-items: center; gap: .36em; margin-right: auto; padding: 4px 0; font: 400 clamp(25px, 2.5vw, 38px)/1 Caslon, Baskerville, Georgia, serif; color: var(--ivory); text-decoration: none; white-space: nowrap; }
 .name span { display: grid; gap: 3px; }
 .name b { padding: .08em 0; }
+/* his name stands once on a screen: in the first picture it is the title, from then on it is up here */
+.name span { transition: opacity .5s; } html:not(.begun):not(.still):not(.past) .name span { opacity: 0; }
 .name small { font: 400 14px/1 Hammersmith, "Gill Sans", sans-serif; }
 .crown { display: block; width: 1.2em; height: .9em; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .6)); }
 .item { position: relative; display: none; }
@@ -145,7 +147,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 footer { background: radial-gradient(80% 60% at 18% 0, #1c2c47, transparent), #080d18; color: var(--ivory); padding-block: clamp(30px, 5vh, 84px) calc(28px + var(--b)); }
 .crest { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 26px 48px; }
 .crest p { margin: 0; font-size: clamp(20px, 1.9vw, 30px); }
-.crest .gold { font: 400 clamp(56px, min(10.5vw, 19vh), 196px)/.98 Caslon, Baskerville, Georgia, serif; letter-spacing: -.02em; padding-bottom: .06em; }
+.crest .gold { max-width: 12em; text-wrap: balance; font: 400 clamp(40px, min(6.2vw, 13vh), 116px)/1.02 Caslon, Baskerville, Georgia, serif; letter-spacing: -.02em; padding-bottom: .06em; }
 .crest .book { font-size: clamp(20px, 1.6vw, 27px); padding: 24px 42px 21px; }
 footer .links { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 clamp(16px, 1.6vw, 36px); margin: clamp(24px, 3.6vh, 56px) 0 clamp(28px, 4.4vh, 64px); border-top: 1px solid rgb(233 182 90 / .45); }
 footer .links a { grid-template-columns: 26px 1fr; gap: 16px; min-height: 84px; font-size: 20px; border-bottom: 1px solid rgb(233 182 90 / .22); }

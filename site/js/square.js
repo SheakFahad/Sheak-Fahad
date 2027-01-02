@@ -6,8 +6,8 @@ const OPEN = HEAD + FRAME + LENS + `in vec2 vP; layout(location=0) out vec4 o; u
 const float Z = 61.7, X = 45.0, Y = 130.0;
 vec3 pic(vec2 q, float l){ return textureLod(uPhoto, turn(q), l).rgb; }
 void main(){ vec4 B = uIVP * vec4(vP * 2.0 - 1.0, 1.0, 1.0); vec3 e = uEye.xyz, d = normalize(B.xyz / B.w - e), c, P; float iz = max(-d.z, 1e-3), t; vec2 q;
-  float l0 = max(0.0, uFine.x); q = away(d); c = textureLod(uB, turn(q), 0.0).rgb; c += uTone.a * vec3(0.45, 0.58, 1.0) * (0.06 + 1.1 * dot(c, vec3(0.33)));
-  if (d.y < -1e-5) { t = -e.y / d.y; P = e + d * t; q = onto(P); c = pic(vec2(onto(e + d * (Z + e.z) / iz).x, max(q.y, 0.7235)), fine(iz * t, -P.z)); // lights in wet stone always run straight towards the one who looks
+  float l0 = max(0.0, uFine.x); q = away(d); { /* above its upper edge the sky goes on folded, pushed sideways so that nobody sees the fold */ float up = max(0.0, -q.y); q.x += 0.6 * up; if (up > 0.0) q.y = 0.28 - abs(mod(up, 0.56) - 0.28); } c = textureLod(uB, turn(q), 0.0).rgb; c += uTone.a * vec3(0.45, 0.58, 1.0) * (0.06 + 1.1 * dot(c, vec3(0.33)));
+  if (d.y < -1e-5) { t = -e.y / d.y; P = e + d * t; { /* nearer than the photo shows, the ground is folded at its front edge, in metres: never so far that the houses come again */ float b = uLens.w / (2.0 * uLens.y * (1.0 - uLens.z)) * 1.02, z = -P.z; if (z < b) z = min(2.0 * b - z, 2.6 * b); q = onto(vec3(P.x, 0.0, -z)); } c = pic(vec2(onto(e + d * (Z + e.z) / iz).x, max(q.y, 0.7235)), fine(iz * t, -P.z)); // lights in wet stone always run straight towards the one who looks
     float near = smoothstep(26.0, 5.0, t); vec3 n1 = textureLod(uNoise, P.xz * 0.13, 0.0).rgb, n2 = textureLod(uNoise, P.xz * 0.61 + 0.3, 1.0).rgb; c *= 1.0 + near * 0.5 * (n2.g - 0.5);
     // the wet ground gives the screen back, drawn out towards the one who looks
     vec2 r = (n1.rg - 0.5) * 0.030 + (n2.gb - 0.5) * 0.020; vec3 R = normalize(reflect(d, normalize(vec3(r.x, 1.0, r.y)))); float k = (Z + P.z) / max(-R.z, 1e-3); vec3 Q = P + R * k, m = vec3(0.0); float fr = 0.10 + 0.90 * pow(1.0 - clamp(-d.y, 0.0, 1.0), 5.0), wet = mix(0.55, 1.0, smoothstep(0.35, 0.65, n1.b)); if (k > 0.0) for (int i = 0; i < 4; i++) { float h = (float(i) - 1.5) * 1.1 + (still(gl_FragCoord.xy) - 0.5) * 0.3; vec2 v = vec2((Q.x - uShow.x) / (uShow.y - uShow.x), 1.0 - (Q.y + h - uShow.z) / (uShow.w - uShow.z)); vec2 w = smoothstep(vec2(-0.03), vec2(0.03), v) * smoothstep(vec2(1.03), vec2(0.97), v); m += textureLod(uTex, clamp(v, 0.0, 1.0), 0.0).rgb * w.x * w.y * 0.25; }
@@ -22,7 +22,7 @@ const WAY = [[0, [-3.4, 2.9, 0.6], [0.6, 11.5, -61], 0.80], [0.9, [-0.9, 2.05, 0
 
 function Square(E, W) {
   const gl = E.gl, P = {}, V = Core.Venue(E, W), reel = Core.Clip(E, 'reel'); E.program('open', FULL, OPEN); V.lens = [TX, TY, HOR, EYE]; let photo, mask, sky, name, door, list = [], flash = 0; const bolt = { from: [30, 160, -420], glow: 0, reach: 0 };
-  P.build = async pause => { photo = await V.picture('screen', { aniso: 4 }); await pause(); mask = await V.picture('screen-mask', {}); sky = await V.picture('screen-sky', {}); await pause(); await reel.load(); P.clips = [reel]; name = await Core.Sign(E, V, { em: 110 }); door = await Core.Sign(E, V, { em: 90, as: 'line', text: 'Fahad Square' }); return P; };
+  P.build = async pause => { photo = await V.picture('screen', { aniso: 4 }); await pause(); mask = await V.picture('screen-mask', {}); sky = await V.picture('screen-sky', {}); await pause(); await reel.load(); P.clips = [reel]; return P; };
   P.enter = () => reel.near(); P.leave = () => reel.run(false);
   const w = BOX[1] - BOX[0], h = BOX[3] - BOX[2], mid = [(BOX[0] + BOX[1]) / 2, (BOX[2] + BOX[3]) / 2, -Z + 0.05], cut = w / h / (16 / 9); // the film fills the screen, a little is lost above and below
   /* the golden line: over the wet stones to the doors, once round the screen */
@@ -33,7 +33,6 @@ function Square(E, W) {
     F.room = true; F.time = l; F.shift = [0, 0]; F.exposure = 1; F.bolt = [0, 1, 0, 0]; F.mood = [1, 1, 0, 0.4]; F.sky = [0.036, 0.052, 0.098, 45]; F.fx = { glow: 0, corners: 0.5, flash: 0, grain: 0.016 }; V.time = l; flash = W.film.weather([bolt], c, 0.8); F.bolt[3] = 0; W.storm.time = l + 40; W.storm.speed = 1; W.storm.rain = 0.22;
     reel.run(true, c.dt); const t = E.quiet ? 33 : reel.t, T = reel.tone, top = Math.max(T[0], T[1], T[2], 0.05), bright = (T[0] + T[1] + T[2]) / 3 /* a white scene would drown the night */, glow = [T[0] + 0.02, T[1] + 0.02, T[2] + 0.03]; const on = step(0.84, 1.10, s); P.tone = glow.map(x => x * on); list = [];
     list.push({ at: mid, w, h, tex: reel.tex, cut: [0, 0.5 - 0.5 / Math.max(1, cut), 1, 0.5 + 0.5 / Math.max(1, cut)], light: (1 - 0.26 * bright * bright) * on, mirror: 0 }, { at: [mid[0], mid[1], mid[2] + 0.2], w, h, grow: 9, kind: 2, ink: glow, light: 0.55 / Math.max(0.6, top) * Math.max(0.15, 1 - 0.95 * bright) * on, mirror: 0 });
-    list.push(...name([0, 29.0, -Z + 0.6], 15, { halo: 0.9 }), ...door([0, 3.95, -Z + 0.5], 9.4, { halo: 0.7, mirror: 1 }));
   };
   const set = { on: true, draw: (pass, F) => { if (pass !== 'back') return; const u = E.use('open'); E.bind('uPhoto', photo); E.bind('uA', mask); E.bind('uB', sky); E.bind('uTex', reel.soft || reel.tex); V.look(u, F); gl.uniform4f(u.uTone, ...P.tone, flash); gl.uniform4fv(u.uShow, BOX); E.full(); V.panes(F, list, 0.5); } };
   const rain = { on: true, draw: (pass, F) => { if (pass === 'front') W.storm.draw(pass, F); } };
